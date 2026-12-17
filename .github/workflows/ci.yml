@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Test
+        run: cargo test --release --locked
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "git-update-tui-$env:RUNNER_OS-$env:RUNNER_ARCH"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target/release/git-update-tui.exe" "dist/$name.exe"
+          Compress-Archive -Path "dist/$name.exe" -DestinationPath "dist/$name.zip"
+          Remove-Item "dist/$name.exe"
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="git-update-tui-${RUNNER_OS}-${RUNNER_ARCH}"
+          mkdir -p dist
+          tar -czf "dist/${name}.tar.gz" -C target/release git-update-tui
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: git-update-tui-${{ runner.os }}-${{ runner.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List assets
+        run: ls -lR dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            ![Bulk Repository Update](https://raw.githubusercontent.com/Terramin/Bulk_Repository_update/main/assets/banner.png)
+
+            ## Установка
+
+            Скачайте архив для своей ОС, распакуйте и запустите `git-update-tui`
+            (Windows: `git-update-tui.exe`) в каталоге с репозиториями.
+
+            ## ⚠️ Важно
+
+            Программа выполняет `git reset --hard origin/<branch>` и `git clean -fd`.
+            Незакоммиченные изменения и неотслеживаемые файлы будут потеряны.

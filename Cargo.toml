@@ -2,6 +2,13 @@
 name = "git-update-tui"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.70"
 description = "Параллельное обновление git-репозиториев (TUI)"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Terramin/Bulk_Repository_update"
+readme = "README.md"
+authors = ["Terramin"]
+keywords = ["git", "tui", "cli", "update"]
+categories = ["command-line-utilities", "development-tools"]
 
 [dependencies]
