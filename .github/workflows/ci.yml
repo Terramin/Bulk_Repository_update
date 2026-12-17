@@ -41,7 +41,6 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "target/release/git-update-tui.exe" "dist/$name.exe"
           Compress-Archive -Path "dist/$name.exe" -DestinationPath "dist/$name.zip"
-          Remove-Item "dist/$name.exe"
 
       - name: Package (Unix)
         if: runner.os != 'Windows'
@@ -51,6 +50,7 @@ jobs:
           name="git-update-tui-${RUNNER_OS}-${RUNNER_ARCH}"
           mkdir -p dist
           tar -czf "dist/${name}.tar.gz" -C target/release git-update-tui
+          cp target/release/git-update-tui "dist/${name}"
 
       - uses: actions/upload-artifact@v4
         with:
